@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>同棲すり合わせノート</title>
+<meta name="theme-color" content="#2E6A5B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="すり合わせ">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: one column notebook; sticky chapter bar; each topic = prompt + two voices + agreed line */
+:root {
+  --bg: #F3F5F1; --paper: #FFFFFF; --ink: #1F2B27; --muted: #5D6B65; --line: #D9E0DA;
+  --a: #2E6A5B; --a-soft: #E3EFEA; --b: #7B4C80; --b-soft: #F0E6F1;
+  --agree: #9A6B12; --agree-soft: #FBF1DC; --focus: #2E6A5B;
+  --font-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Noto Sans JP", sans-serif;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141A18; --paper: #1C2421; --ink: #E6ECE8; --muted: #9DAAA4; --line: #2E3A36;
+    --a: #7FC3AF; --a-soft: #1F3530; --b: #D1A3D6; --b-soft: #33263A;
+    --agree: #E8BE6A; --agree-soft: #3A2F1A; --focus: #7FC3AF; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.7; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap {
+  max-width: 760px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 72px; display: grid; gap: 28px;
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.35; }
+h1 { font-size: 1.75rem; } h2 { font-size: 1.3rem; } h3 { font-size: 1.02rem; }
+p { margin: 0; }
+.lead { color: var(--muted); }
+.intro { display: grid; gap: 12px; }
+.names { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.names label { display: flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--muted); }
+.names input { width: 9em; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.a { background: var(--a); } .dot.b { background: var(--b); }
+.tips { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; font-size: .92rem; }
+.tips ul { margin: 0; padding-left: 1.2em; }
+.install { font-size: .85rem; color: var(--muted); }
+nav.chapters {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  padding-block: 8px; margin-inline: -4px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+}
+nav.chapters::-webkit-scrollbar { display: none; }
+nav.chapters a { flex: none; text-decoration: none; color: var(--ink); font-size: .85rem; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 4px 12px; }
+nav.chapters a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+section.chapter { display: grid; gap: 14px; scroll-margin-top: 56px; }
+.chapter-head { display: grid; gap: 4px; }
+.chapter-head .meta { font-size: .8rem; color: var(--muted); letter-spacing: .04em; }
+.topic { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.topic .hint { font-size: .85rem; color: var(--muted); }
+.voices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) { .voices { grid-template-columns: 1fr; } }
+.voice { display: grid; gap: 4px; min-width: 0; }
+.voice > span { font-size: .8rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.voice.a > span { color: var(--a); } .voice.b > span { color: var(--b); }
+.agreed { display: grid; gap: 4px; }
+.agreed > span { font-size: .8rem; font-weight: 700; color: var(--agree); }
+textarea, input[type="text"], input[type="date"] {
+  width: 100%; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+}
+textarea { min-height: 3.2em; resize: vertical; line-height: 1.6; }
+.voice.a textarea { background: var(--a-soft); border-color: transparent; }
+.voice.b textarea { background: var(--b-soft); border-color: transparent; }
+.agreed textarea { background: var(--agree-soft); border-color: transparent; }
+textarea.tall { min-height: 9em; }
+textarea:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.chores { display: grid; gap: 8px; }
+.chore { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; }
+.chore-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.chore-name { font-weight: 700; }
+.badge { font-size: .75rem; border-radius: 999px; padding: 1px 8px; background: var(--agree-soft); color: var(--agree); }
+.chore-rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; }
+.who { font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.who.a { color: var(--a); } .who.b { color: var(--b); } .who.c { color: var(--agree); }
+.seg { display: flex; gap: 4px; flex-wrap: wrap; }
+.seg button { font: inherit; font-size: .82rem; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.seg button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.seg.a button[aria-pressed="true"] { background: var(--a); border-color: var(--a); color: var(--paper); }
+.seg.b button[aria-pressed="true"] { background: var(--b); border-color: var(--b); color: var(--paper); }
+.seg.c button[aria-pressed="true"] { background: var(--agree); border-color: var(--agree); color: var(--paper); }
+.summary { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; }
+.summary ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.summary .empty { color: var(--muted); font-size: .9rem; }
+.summary .k { font-size: .8rem; color: var(--muted); display: block; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { font: inherit; font-weight: 700; border-radius: 999px; padding: 8px 18px; cursor: pointer; border: 1px solid var(--a); background: var(--a); color: var(--paper); }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 500; }
+.btn.danger { background: transparent; color: var(--b); border-color: var(--line); font-weight: 500; }
+.btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.status {
+  position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--ink); color: var(--bg); font-size: .8rem; border-radius: 999px; padding: 4px 12px; opacity: .92;
+}
+.notice { font-size: .85rem; color: var(--agree); background: var(--agree-soft); border-radius: 8px; padding: 8px 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <h1>同棲すり合わせノート</h1>
+    <p class="lead">一緒に見ながら書き込むノートです。今日は「決める日」ではなく「お互いの普通を知る日」。書いた内容はこのスマホの中に自動で保存され、あとから続きを書けます。</p>
+    <p class="install">ホーム画面に置くには：Safariの共有ボタン →「ホーム画面に追加」。入力した内容はこのスマホの外には送られません。</p>
+    <div class="names" aria-label="呼び名">
+      <label for="name-a"><span class="dot a"></span>1人目</label><input id="name-a" type="text" placeholder="本人" autocomplete="off">
+      <label for="name-b"><span class="dot b"></span>2人目</label><input id="name-b" type="text" placeholder="パートナー" autocomplete="off">
+    </div>
+    <div class="tips">
+      <strong>話すときのコツ</strong>
+      <ul>
+        <li>相手の普通を聞いたら、まず「そうなんだ」と受け止める。評価や説得はしない</li>
+        <li>今日決まらなくていい。「決めたこと」は空欄のままでOK</li>
+        <li>決めたことは「暮らしのルール第1版」。3か月後に見直す</li>
+      </ul>
+    </div>
+    <p id="note" class="notice" hidden></p>
+  </header>
+
+  <nav class="chapters" aria-label="章">
+    <a href="#day">① 一日の流れ</a>
+    <a href="#chores">② 家事</a>
+    <a href="#scenes">③ こんなとき</a>
+    <a href="#rooms">④ 部屋</a>
+    <a href="#core">⑤ 大事にしたいこと</a>
+    <a href="#summary">まとめ</a>
+  </nav>
+
+  <section class="chapter" id="day">
+    <div class="chapter-head"><span class="meta">目安15分</span><h2>① 一日の流れを見せ合う</h2>
+      <p class="lead">起きてから寝るまでを時刻つきで書いて並べると、ぶつかる所が自然に見えてきます。</p></div>
+    <div id="day-list"></div>
+  </section>
+
+  <section class="chapter" id="chores">
+    <div class="chapter-head"><span class="meta">目安15分</span><h2>② 家事の「好き・普通・苦手」</h2>
+      <p class="lead">好きな人がやるのが基本。両方苦手なものは、交代か、家電やサービスで解決。</p></div>
+    <div id="chore-list" class="chores"></div>
+    <div id="chore-extra"></div>
+  </section>
+
+  <section class="chapter" id="scenes">
+    <div class="chapter-head"><span class="meta">目安15分</span><h2>③ こんなとき、どうする？</h2>
+      <p class="lead">具体的な場面で聞くと本音が出やすくなります。</p></div>
+    <div id="scene-list"></div>
+  </section>
+
+  <section class="chapter" id="rooms">
+    <div class="chapter-head"><span class="meta">目安10分</span><h2>④ 部屋の使い方</h2></div>
+    <div id="room-list"></div>
+  </section>
+
+  <section class="chapter" id="core">
+    <div class="chapter-head"><span class="meta">目安5分</span><h2>⑤ 一人暮らしの時と同じで、大事にしたいこと</h2>
+      <p class="lead">自分にとって大事なことを、具体的に1〜2個。最後の2つは次回までの宿題でもOK。</p></div>
+    <div id="core-list"></div>
+  </section>
+
+  <section class="chapter" id="summary">
+    <div class="chapter-head"><h2>まとめ：暮らしのルール 第1版</h2>
+      <p class="lead">「決めたこと」と家事の担当が、ここに自動で集まります。</p></div>
+    <div class="summary" id="summary-box"></div>
+    <div id="summary-extra"></div>
+    <div class="topic">
+      <h3>書いた内容をコピー</h3>
+      <p class="hint">全部の答えを文字にしてコピーします。Claudeとの会話に貼り付けると、ぶつかりそうな所の洗い出しや資料への反映ができます。</p>
+      <div class="actions"><button type="button" class="btn" id="copy-all">書いた内容をコピー</button></div>
+      <textarea id="copy-box" class="tall" readonly hidden aria-label="コピー用のテキスト"></textarea>
+    </div>
+    <div class="topic">
+      <h3>バックアップ</h3>
+      <p class="hint">別のスマホに移すときや、念のための控えに。「控えをコピー」で出た文字を、移したい先の「控えから戻す」に貼り付けます。</p>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="backup-copy">控えをコピー</button>
+        <button type="button" class="btn ghost" id="backup-restore">控えから戻す</button>
+        <button type="button" class="btn danger" id="reset">全部消す</button>
+      </div>
+      <textarea id="backup-box" class="tall" hidden aria-label="控えのテキスト"></textarea>
+      <div class="actions" id="restore-actions" hidden><button type="button" class="btn" id="restore-apply">この控えで戻す</button></div>
+      <div class="actions" id="reset-actions" hidden><span class="hint">本当に全部消しますか？</span><button type="button" class="btn danger" id="reset-apply">消す</button><button type="button" class="btn ghost" id="reset-cancel">やめる</button></div>
+    </div>
+  </section>
+</div>
+<div class="status" id="status" hidden></div>
+
+<script>
+(function () {
+  const TOPICS = {
+    day: [
+      { id: "day-weekday", q: "平日の一日", hint: "例：6:30 起きる／7:00 シャワー／7:30 家を出る／19:30 帰宅／23:30 寝る", tall: true },
+      { id: "day-holiday", q: "休日の一日", hint: "例：9:00 起きる／午前はゲーム／午後は買い物…", tall: true },
+      { id: "day-clash", q: "並べてみて、ぶつかりそうな所", hint: "洗面所の時間、朝早い人の物音、在宅勤務の日の昼、夜の音、寝る時間のずれ など" }
+    ],
+    scenes: [
+      { id: "sc-late", q: "帰りが遅くなる日", hint: "何時までに、何で連絡する？夕食は待つ？先に食べる？" },
+      { id: "sc-tired", q: "相手がとても疲れている日", hint: "そっとしておく？話を聞く？家事を代わる？" },
+      { id: "sc-alone", q: "一人で出かけたい休日", hint: "前日までに言えばOK？" },
+      { id: "sc-friends", q: "友人を家に呼びたいとき", hint: "何日前に相談？泊まりはあり？" },
+      { id: "sc-parents", q: "親が来たい・泊まりたいと言ったとき", hint: "どう決める？どちらの親でも同じルールにする？" },
+      { id: "sc-sick", q: "体調が悪いとき", hint: "看病してほしい？うつらないよう別の部屋で寝る？" },
+      { id: "sc-bother", q: "相手のやり方が気になったとき", hint: "その場で言う？まとめて言う？どう言われたら受け入れやすい？" },
+      { id: "sc-fight", q: "ケンカになりそうなとき", hint: "一度離れる？何分くらい？その日のうちに仲直りする？" }
+    ],
+    rooms: [
+      { id: "rm-use", q: "2部屋の使い方", hint: "寝室と在宅勤務の部屋？それぞれの部屋？" },
+      { id: "rm-own", q: "自分だけの場所はほしい？", hint: "机・棚・ゲームのコーナーなど" },
+      { id: "rm-bed", q: "寝室は一緒にする？", hint: "寝る時間がずれる日はどうする？" },
+      { id: "rm-things", q: "共用スペースと家具", hint: "私物を置くルール、家具の好み、買う物の決め方" }
+    ],
+    core: [
+      { id: "core-keep", q: "一人暮らしの時と同じで、大事にしたいこと", hint: "例：帰ってすぐは少し一人でぼーっとしたい／休日の午前は自分の時間" },
+      { id: "core-must", q: "これだけは譲れないこと（3つ）", hint: "宿題でもOK" },
+      { id: "core-dontcare", q: "正直どうでもいいこと", hint: "相手に任せられること" }
+    ]
+  };
+  const CHORES = [
+    ["ch-cook", "料理"], ["ch-dish", "皿洗い・片付け"], ["ch-wash", "洗濯（回す・干す）"], ["ch-fold", "洗濯物をたたむ・しまう"],
+    ["ch-vacuum", "掃除機・床"], ["ch-bath", "お風呂掃除"], ["ch-toilet", "トイレ掃除"], ["ch-trash", "ゴミ出し"],
+    ["ch-shop", "食料の買い出し"], ["ch-stock", "日用品の補充・在庫"], ["ch-sheet", "布団・シーツ"], ["ch-mail", "郵便物・書類・支払い"]
+  ];
+  const PREF = [["like", "好き"], ["ok", "普通"], ["no", "苦手"]];
+  const OWNER = [["a", "1人目"], ["b", "2人目"], ["turn", "交代"], ["tool", "家電・外注"]];
+  const AREAS = [["一日の流れ", TOPICS.day], ["こんなとき", TOPICS.scenes], ["部屋", TOPICS.rooms], ["大事にしたいこと", TOPICS.core]];
+  const LS_KEY = "kurashi-note-v1";
+
+  let state = {};
+  const els = {};
+  const $ = (s) => document.querySelector(s);
+  const nameA = () => (state.names && state.names.a) || "本人";
+  const nameB = () => (state.names && state.names.b) || "パートナー";
+
+  function el(tag, attrs = {}, kids = []) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else n.setAttribute(k, v);
+    }
+    for (const c of kids) n.append(c);
+    return n;
+  }
+
+  function field(docId, key, opts = {}) {
+    const ta = el("textarea", { id: docId + "-" + key, rows: "2" });
+    if (opts.tall) ta.classList.add("tall");
+    if (opts.placeholder) ta.placeholder = opts.placeholder;
+    ta.addEventListener("input", () => change(docId, key, ta.value));
+    (els[docId] = els[docId] || {})[key] = ta;
+    return ta;
+  }
+
+  function topicBlock(t, withAgreed = true) {
+    const va = el("label", { class: "voice a", for: t.id + "-a" }, [el("span", {}, [el("span", { class: "dot a" }), el("span", { class: "nm-a", text: nameA() })]), field(t.id, "a", { tall: t.tall, placeholder: t.hint })]);
+    const vb = el("label", { class: "voice b", for: t.id + "-b" }, [el("span", {}, [el("span", { class: "dot b" }), el("span", { class: "nm-b", text: nameB() })]), field(t.id, "b", { tall: t.tall, placeholder: t.hint })]);
+    const kids = [el("h3", { text: t.q }), el("p", { class: "hint", text: t.hint }), el("div", { class: "voices" }, [va, vb])];
+    if (withAgreed) kids.push(el("label", { class: "agreed", for: t.id + "-agreed" }, [el("span", { text: "決めたこと" }), field(t.id, "agreed", { placeholder: "決まったら書く（空欄でOK）" })]));
+    return el("div", { class: "topic" }, kids);
+  }
+
+  function seg(docId, key, options, cls) {
+    const box = el("div", { class: "seg " + cls, role: "group" });
+    for (const [val, label] of options) {
+      const b = el("button", { type: "button", "aria-pressed": "false", "data-val": val, text: label });
+      b.addEventListener("click", () => {
+        const cur = (state[docId] || {})[key];
+        change(docId, key, cur === val ? "" : val);
+      });
+      box.append(b);
+    }
+    (els[docId] = els[docId] || {})[key] = box;
+    return box;
+  }
+
+  function build() {
+    TOPICS.day.forEach((t, i) => $("#day-list").append(topicBlock(t, i === 2)));
+    TOPICS.scenes.forEach(t => $("#scene-list").append(topicBlock(t)));
+    TOPICS.rooms.forEach(t => $("#room-list").append(topicBlock(t)));
+    TOPICS.core.forEach((t, i) => $("#core-list").append(topicBlock(t, i === 0)));
+    for (const [id, name] of CHORES) {
+      const badge = el("span", { class: "badge", id: id + "-badge", hidden: "" });
+      const rows = el("div", { class: "chore-rows" }, [
+        el("span", { class: "who a nm-a", text: nameA() }), seg(id, "a", PREF, "a"),
+        el("span", { class: "who b nm-b", text: nameB() }), seg(id, "b", PREF, "b"),
+        el("span", { class: "who c", text: "担当" }), seg(id, "owner", OWNER, "c")
+      ]);
+      $("#chore-list").append(el("div", { class: "chore" }, [el("div", { class: "chore-top" }, [el("span", { class: "chore-name", text: name }), badge]), rows]));
+    }
+    $("#chore-extra").append(topicBlock({ id: "ch-standard", q: "どのくらいきれいなら合格？", hint: "例：シンクの洗い物は寝る前までに片付ける／床に物を置かない" }));
+    $("#summary-extra").append(topicBlock({ id: "next", q: "次に話すこと・宿題", hint: "例：譲れないこと3つを書いてくる、家電リストを作る" }, false));
+    const inp = el("input", { type: "date", id: "review-date" });
+    inp.addEventListener("change", () => change("review", "date", inp.value));
+    (els.review = els.review || {}).date = inp;
+    $("#summary-extra").append(el("div", { class: "topic" }, [el("h3", { text: "3か月後の見直し日" }), inp]));
+    for (const k of ["a", "b"]) {
+      const n = $("#name-" + k);
+      n.addEventListener("input", () => { change("names", k, n.value.trim()); paintNames(); });
+      (els.names = els.names || {})[k] = n;
+    }
+  }
+
+  function paintNames() {
+    document.querySelectorAll(".nm-a").forEach(n => n.textContent = nameA());
+    document.querySelectorAll(".nm-b").forEach(n => n.textContent = nameB());
+    for (const [id] of CHORES) {
+      const box = els[id] && els[id].owner; if (!box) continue;
+      box.querySelector('[data-val="a"]').textContent = nameA();
+      box.querySelector('[data-val="b"]').textContent = nameB();
+    }
+  }
+
+  function paintDoc(docId) {
+    const d = state[docId] || {}, f = els[docId]; if (!f) return;
+    for (const [key, node] of Object.entries(f)) {
+      const v = d[key] || "";
+      if (node.tagName === "DIV") node.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.val === v)));
+      else if (document.activeElement !== node && node.value !== v) node.value = v;
+    }
+    if (docId.startsWith("ch-") && f.a) {
+      const badge = document.getElementById(docId + "-badge");
+      const both = d.a === "no" && d.b === "no" && !d.owner;
+      const liked = (d.a === "like") !== (d.b === "like") && !d.owner;
+      badge.hidden = !(both || liked);
+      badge.textContent = both ? "2人とも苦手：交代か家電で" : (d.a === "like" ? nameA() + "が好き" : nameB() + "が好き");
+    }
+  }
+
+  function renderSummary() {
+    const box = $("#summary-box"); box.replaceChildren();
+    const items = [];
+    for (const t of [...TOPICS.day, ...TOPICS.scenes, ...TOPICS.rooms, ...TOPICS.core, { id: "ch-standard", q: "きれいさの合格ライン" }]) {
+      const v = (state[t.id] || {}).agreed;
+      if (v && v.trim()) items.push([t.q, v.trim()]);
+    }
+    const ownerLabel = { a: nameA(), b: nameB(), turn: "交代", tool: "家電・外注" };
+    const chores = CHORES.filter(([id]) => (state[id] || {}).owner).map(([id, name]) => name + "：" + ownerLabel[state[id].owner]);
+    if (chores.length) items.push(["家事の担当", chores.join("／")]);
+    if (!items.length) { box.append(el("p", { class: "empty", text: "まだ「決めたこと」はありません。各項目の黄色い欄に書くと、ここに集まります。" })); return; }
+    const ol = el("ol");
+    for (const [k, v] of items) ol.append(el("li", {}, [el("span", { class: "k", text: k }), document.createTextNode(v)]));
+    box.append(ol);
+    const rd = (state.review || {}).date;
+    if (rd) box.append(el("p", { class: "empty", text: "見直し日：" + rd }));
+  }
+
+  function paintAll() { paintNames(); for (const id of Object.keys(els)) paintDoc(id); renderSummary(); }
+
+  // --- 保存（このスマホの中） ---
+  let statusTimer = null, saveTimer = null;
+  function showStatus(text, sticky) {
+    const s = $("#status"); s.textContent = text; s.hidden = false;
+    clearTimeout(statusTimer);
+    if (!sticky) statusTimer = setTimeout(() => { s.hidden = true; }, 1500);
+  }
+  function note(text) { const n = $("#note"); n.textContent = text; n.hidden = !text; }
+  function persist() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); showStatus("保存しました"); }
+    catch (e) { showStatus("保存できませんでした", true); note("このブラウザでは保存できません。プライベートブラウズをやめるか、ホーム画面に追加してから開いてください。"); }
+  }
+  function change(docId, key, value) {
+    state[docId] = Object.assign({}, state[docId] || {}, { [key]: value });
+    if (docId.startsWith("ch-") || (els[docId] && els[docId][key] && els[docId][key].tagName === "DIV")) paintDoc(docId);
+    renderSummary();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persist, 400);
+  }
+  function load() {
+    try { const raw = localStorage.getItem(LS_KEY); if (raw) state = JSON.parse(raw) || {}; } catch (e) { state = {}; }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  }
+  window.addEventListener("pagehide", () => { clearTimeout(saveTimer); try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} });
+
+  // --- コピー・バックアップ ---
+  function exportText() {
+    const A = nameA(), B = nameB(), lines = [];
+    const add = (label, t) => {
+      const d = state[t.id] || {}, parts = [];
+      if (d.a && d.a.trim()) parts.push(`  ${A}：${d.a.trim()}`);
+      if (d.b && d.b.trim()) parts.push(`  ${B}：${d.b.trim()}`);
+      if (d.agreed && d.agreed.trim()) parts.push(`  決めたこと：${d.agreed.trim()}`);
+      if (parts.length) lines.push(`【${label}】${t.q}\n` + parts.join("\n"));
+    };
+    for (const [label, list] of AREAS) list.forEach(t => add(label, t));
+    add("家事", { id: "ch-standard", q: "きれいさの合格ライン" });
+    const pref = { like: "好き", ok: "普通", no: "苦手" }, ownerLabel = { a: A, b: B, turn: "交代", tool: "家電・外注" };
+    const chores = CHORES.filter(([id]) => { const d = state[id] || {}; return d.a || d.b || d.owner; })
+      .map(([id, name]) => { const d = state[id]; return `  ${name}：${A}=${pref[d.a] || "未回答"}、${B}=${pref[d.b] || "未回答"}${d.owner ? "、担当=" + ownerLabel[d.owner] : ""}`; });
+    if (chores.length) lines.push("【家事の好き・普通・苦手】\n" + chores.join("\n"));
+    add("次回", { id: "next", q: "次に話すこと・宿題" });
+    if ((state.review || {}).date) lines.push(`【見直し日】${state.review.date}`);
+    return "同棲すり合わせノート\n\n" + (lines.join("\n\n") || "（まだ何も書かれていません）");
+  }
+  function copyText(text, box) {
+    box.value = text; box.hidden = false;
+    const fallback = () => { box.focus(); box.select(); showStatus("下の文字を長押しでコピーしてください", true); };
+    try { navigator.clipboard.writeText(text).then(() => showStatus("コピーしました"), fallback); } catch (e) { fallback(); }
+  }
+  $("#copy-all").addEventListener("click", () => copyText(exportText(), $("#copy-box")));
+  $("#backup-copy").addEventListener("click", () => { $("#restore-actions").hidden = true; $("#backup-box").readOnly = true; copyText(JSON.stringify(state), $("#backup-box")); });
+  $("#backup-restore").addEventListener("click", () => {
+    const box = $("#backup-box"); box.readOnly = false; box.value = ""; box.hidden = false; box.placeholder = "ここに控えの文字を貼り付けて、下のボタンを押してください"; box.focus();
+    $("#restore-actions").hidden = false;
+  });
+  $("#restore-apply").addEventListener("click", () => {
+    try {
+      const data = JSON.parse($("#backup-box").value);
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("bad");
+      state = data; persist(); paintAll();
+      $("#restore-actions").hidden = true; $("#backup-box").hidden = true; showStatus("控えから戻しました");
+    } catch (e) { showStatus("控えの文字を読み取れませんでした", true); }
+  });
+  $("#reset").addEventListener("click", () => { $("#reset-actions").hidden = false; });
+  $("#reset-cancel").addEventListener("click", () => { $("#reset-actions").hidden = true; });
+  $("#reset-apply").addEventListener("click", () => {
+    state = {}; persist();
+    for (const f of Object.values(els)) for (const n of Object.values(f)) if (n.tagName !== "DIV") n.value = "";
+    paintAll(); $("#reset-actions").hidden = true; showStatus("全部消しました");
+  });
+
+  load();
+  build();
+  paintAll();
+  try { localStorage.setItem(LS_KEY + "-check", "1"); localStorage.removeItem(LS_KEY + "-check"); }
+  catch (e) { note("このブラウザでは保存できません。プライベートブラウズをやめるか、ホーム画面に追加してから開いてください。"); }
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
